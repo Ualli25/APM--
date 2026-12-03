@@ -50,7 +50,7 @@ def migrate_legacy_database() -> bool:
     return True
 
 
-def seed_data() -> None:
+def _seed_base_data() -> None:
     with Session(engine) as session:
         if session.exec(select(Role)).first():
             return
@@ -177,3 +177,17 @@ def seed_data() -> None:
                 action="seed", entity="system", entity_id=index + 1,
             ))
         session.commit()
+
+
+def seed_data() -> None:
+    """Seed an empty database and safely expand only the project's demo account."""
+    with Session(engine) as session:
+        has_roles = session.exec(select(Role)).first() is not None
+    if not has_roles:
+        _seed_base_data()
+
+    # Existing legacy/user databases are left alone unless they contain the known
+    # seeded secretary login created by this project's demo bootstrap.
+    from app.database.demo_data import expand_demo_dataset
+
+    expand_demo_dataset()
